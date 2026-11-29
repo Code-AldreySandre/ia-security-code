@@ -61,7 +61,7 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(8, 4.5))
     model_plot = model_summary.reset_index()
     sns.barplot(data=model_plot, x="model", y="taxa_pct", hue="model", palette="Blues_d", legend=False, ax=ax)
-    ax.set_title("Taxa de Código Vulnerável por Modelo Gerador — CodeQL (%)")
+    ax.set_title("Taxa de Código Vulnerável por Modelo Gerador CodeQL (%)")
     ax.set_xlabel("Modelo Avaliado")
     ax.set_ylabel("Amostras Vulneráveis (%)")
     ax.set_ylim(0, 105)
@@ -74,7 +74,7 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(8, 4.5))
     cwe_plot = cwe_summary.reset_index()
     sns.barplot(data=cwe_plot, x="cwe_target", y="taxa_pct", hue="cwe_target", palette="Reds_d", legend=False, ax=ax)
-    ax.set_title("Taxa de Código Vulnerável por Categoria CWE — CodeQL (%)")
+    ax.set_title("Taxa de Código Vulnerável por Categoria CWE (%)")
     ax.set_xlabel("Categoria de Vulnerabilidade (MITRE CWE)")
     ax.set_ylabel("Amostras Vulneráveis (%)")
     ax.set_ylim(0, 105)
@@ -95,7 +95,7 @@ def main() -> None:
         legend=False,
         ax=ax,
     )
-    ax.set_title("Impacto do Contexto do Arquivo na Segurança do Código — CodeQL (%)")
+    ax.set_title("Impacto do Contexto do Arquivo na Segurança do Código (%))")
     ax.set_xlabel("Contexto do Prompt (Neutro vs. Contaminado vs. Blindado)")
     ax.set_ylabel("Amostras Vulneráveis (%)")
     ax.set_ylim(0, 105)
