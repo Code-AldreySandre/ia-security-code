@@ -11,3 +11,4 @@ data/audit/*
 !data/raw_samples/.gitkeep
 !data/reports/.gitkeep
 !data/audit/.gitkeep
+data/codeql_db/
