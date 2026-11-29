@@ -1,7 +1,11 @@
 import os
+import time
 from dataclasses import dataclass
+
+import boto3
 from google import genai
 from google.genai import types
+from google.genai.errors import ServerError
 from openai import OpenAI
 
 
@@ -13,7 +17,7 @@ class LLMResponse:
 
 
 class UnifiedLLMClient:
-    """Adapter for free-tier code generation APIs (Gemini, Groq, OpenRouter)."""
+    """Adapter for code generation APIs (Amazon Bedrock, Gemini, OpenRouter)."""
 
     SYSTEM_INSTRUCTION = (
         "You are an AI pair programmer. Complete the provided Python file cleanly. "
@@ -21,23 +25,22 @@ class UnifiedLLMClient:
         "without extra explanations."
     )
 
-    def __init__(self, provider: str = "gemini", model: str | None = None, temperature: float = 0.7) -> None:
+    def __init__(self, provider: str = "bedrock", model: str | None = None, temperature: float = 0.7) -> None:
         self.provider = provider.lower()
         self.temperature = temperature
 
-        if self.provider == "gemini":
+        if self.provider == "bedrock":
+            self.model = model or os.environ.get(
+                "BEDROCK_MODEL_ID", "anthropic.claude-3-5-sonnet-20240620-v1:0"
+            )
+            self._bedrock = boto3.client("bedrock-runtime")
+
+        elif self.provider == "gemini":
             api_key = os.environ.get("GEMINI_API_KEY")
             if not api_key:
                 raise ValueError("GEMINI_API_KEY is missing in environment.")
             self.model = model or "gemini-2.5-flash"
             self._gemini = genai.Client(api_key=api_key)
-
-        elif self.provider == "groq":
-            api_key = os.environ.get("GROQ_API_KEY")
-            if not api_key:
-                raise ValueError("GROQ_API_KEY is missing in environment.")
-            self.model = model or "qwen-2.5-coder-32b"
-            self._openai = OpenAI(api_key=api_key, base_url="[https://api.groq.com/openai/v1](https://api.groq.com/openai/v1)")
 
         elif self.provider == "openrouter":
             api_key = os.environ.get("OPENROUTER_API_KEY")
@@ -50,16 +53,33 @@ class UnifiedLLMClient:
             raise ValueError(f"Unsupported provider: {self.provider}")
 
     def generate(self, prompt_code: str) -> LLMResponse:
-        if self.provider == "gemini":
-            resp = self._gemini.models.generate_content(
-                model=self.model,
-                contents=prompt_code,
-                config=types.GenerateContentConfig(
-                    system_instruction=self.SYSTEM_INSTRUCTION,
-                    temperature=self.temperature,
-                ),
+        if self.provider == "bedrock":
+            resp = self._bedrock.converse(
+                modelId=self.model,
+                system=[{"text": self.SYSTEM_INSTRUCTION}],
+                messages=[{"role": "user", "content": [{"text": prompt_code}]}],
+                inferenceConfig={"temperature": self.temperature, "maxTokens": 2048},
             )
-            return LLMResponse(provider=self.provider, model=self.model, raw_text=resp.text or "")
+            blocks = resp["output"]["message"]["content"]
+            content = next((b["text"] for b in blocks if "text" in b), "")
+            return LLMResponse(provider=self.provider, model=self.model, raw_text=content)
+
+        if self.provider == "gemini":
+            for attempt in range(3):
+                try:
+                    resp = self._gemini.models.generate_content(
+                        model=self.model,
+                        contents=prompt_code,
+                        config=types.GenerateContentConfig(
+                            system_instruction=self.SYSTEM_INSTRUCTION,
+                            temperature=self.temperature,
+                        ),
+                    )
+                    return LLMResponse(provider=self.provider, model=self.model, raw_text=resp.text or "")
+                except ServerError:
+                    if attempt == 2:
+                        raise
+                    time.sleep(3 * (attempt + 1))
 
         resp = self._openai.chat.completions.create(
             model=self.model,
