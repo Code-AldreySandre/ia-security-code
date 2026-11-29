@@ -1,6 +1,4 @@
-# AI-Generated Code Security & Governance (`ia-security-code`)
-
-[![AI Code Governance & Security Gate](https://github.com/aldrey-sandre/ia-security-code/actions/workflows/security-gate.yml/badge.svg)](https://github.com/aldrey-sandre/ia-security-code/actions/workflows/security-gate.yml)
+# AI-Generated Code Security & Governance 
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 ![SAST: GitHub CodeQL](https://img.shields.io/badge/SAST-GitHub%20CodeQL-blueviolet.svg)
 ![Managed with Poetry](https://img.shields.io/badge/packaging-Poetry-cyan.svg)
